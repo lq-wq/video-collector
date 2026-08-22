@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  video-collector-api:
+    build: .
+    container_name: video-collector
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+    environment:
+      - FLASK_ENV=production
+      - PORT=5000
+    restart: unless-stopped
+  
+  # 可选：使用 Redis 作为任务队列
+  redis:
+    image: redis:7-alpine
+    container_name: video-collector-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  redis-data:
