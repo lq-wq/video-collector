@@ -1,0 +1,47 @@
+name: Video Collection Schedule
+
+on:
+  schedule:
+    # 每天北京时间 9:00 执行 (UTC+8 = UTC 1:00)
+    - cron: '0 1 * * *'
+  
+  # 允许手动触发
+  workflow_dispatch:
+
+jobs:
+  collect-videos:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests flask flask-cors
+      
+      - name: Run video collection
+        run: python scripts/collector.py --collect
+        env:
+          PYTHONUNBUFFERED: 1
+      
+      - name: Upload collection results
+        uses: actions/upload-artifact@v4
+        with:
+          name: collection-results-${{ github.run_number }}
+          path: data/
+          retention-days: 30
+      
+      - name: Commit results to repository
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add data/ || true
+          git commit -m "📊 自动采集结果 $(date +'%Y-%m-%d %H:%M:%S')" || true
+          git push || true
